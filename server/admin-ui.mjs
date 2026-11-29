@@ -316,6 +316,7 @@ export function adminStoragesPage({ site, user, drives }) {
     <span class="a-hint">点一下展开表单；行内「编辑」也会展开同一份表单。</span>
   </div>
   <form class="a-form" data-add-drive data-drive-id="" data-region hidden>
+    <p class="a-hint a-form__tip">保存后立即生效：改了 Cookie / Authorization 等凭据，点「保存修改」驱动会自动重新加载，无需重启服务或容器。</p>
     <div class="a-form__grid">
       <label><span>名称</span><input name="name" required placeholder="移动云盘" /></label>
       <label><span>类型</span><select name="driver">${Object.entries(DRIVERS)

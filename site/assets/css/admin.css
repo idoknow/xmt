@@ -243,6 +243,15 @@
   line-height: 1.6;
 }
 
+.a-form__tip {
+  margin: 0 0 1rem;
+  padding: 0.6rem 0.8rem;
+  border-inline-start: 2px solid var(--vermilion);
+  background: color-mix(in srgb, var(--vermilion) 6%, transparent);
+  border-radius: 0 3px 3px 0;
+  font-family: var(--sans);
+}
+
 .a-btn {
   display: inline-flex;
   align-items: center;
