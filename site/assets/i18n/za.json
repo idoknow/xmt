@@ -675,6 +675,9 @@
     "Memories 为学生打造专属的校园媒体分享空间，上传、浏览、管理校园照片，让青春的每一帧都被温柔记录。": "Memories vih hagseng baih aen dieg ndeu, yungh daeuj sangjcuenh, yawj caeuq guenjleij veh hagdangz, hawj gij cinghcunz cib it mbiengj mbiengj cungj ndaej geiq ndei.",
     "使用 Campux 校园墙登录": "Yungh Campux hagdangz gyangq daengnluz",
     "账号由管理员手动开通；没有开通的 QQ 号登录会被拒绝。游客可以直接浏览。": "Hauh youz guenjleij boux hwnj. QQ hauh caengz hwnj mbouj ndaej daengnluz. Bouxlangh ndaej yawj bae.",
-    "分享不存在或已过期": "Faenbonj mbouj miz roxnaeuz gvaq seiz"
+    "分享不存在或已过期": "Faenbonj mbouj miz roxnaeuz gvaq seiz",
+    "全站 {1} 个文件 · {2}": "Cungj vangjcan {1} aen vwnzgen · {2}",
+    "我的 {1} 个 · {2}": "Gou {1} aen · {2}",
+    "点一行即可选中（按住 Shift 连选）。游客只读。": "Diemj aen hangz ndeu couh senj ndaej (aen Shift caeuq senj). Boux daeuj yawj doeg danh."
   }
 }

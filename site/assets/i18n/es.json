@@ -682,6 +682,9 @@
     "Memories 为学生打造专属的校园媒体分享空间，上传、浏览、管理校园照片，让青春的每一帧都被温柔记录。": "Memories da a los estudiantes un espacio propio de medios del instituto: subir, explorar y gestionar fotos, para que cada instante de la juventud quede guardado con cuidado.",
     "使用 Campux 校园墙登录": "Iniciar sesión con el muro Campux",
     "账号由管理员手动开通；没有开通的 QQ 号登录会被拒绝。游客可以直接浏览。": "Las cuentas las abre un administrador manualmente; se rechaza el acceso con un número QQ no abierto. Los visitantes pueden explorar directamente.",
-    "分享不存在或已过期": "Este contenido compartido no existe o ha caducado"
+    "分享不存在或已过期": "Este contenido compartido no existe o ha caducado",
+    "全站 {1} 个文件 · {2}": "Todo el sitio {1} archivos · {2}",
+    "我的 {1} 个 · {2}": "Míos {1} · {2}",
+    "点一行即可选中（按住 Shift 连选）。游客只读。": "Haga clic en una fila para seleccionarla (Shift para selección múltiple). Los visitantes solo pueden leer."
   }
 }

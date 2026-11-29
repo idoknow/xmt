@@ -686,8 +686,8 @@ export function filesPage({
     })
     .join("");
 
-  const statsLine = `<p class="fm-stats">全站 ${stats.files} 个文件 · ${fmtSize(stats.bytes)}${
-    mine ? `　·　我的 ${mine.files} 个 · ${fmtSize(mine.bytes)}` : ""
+  const statsLine = `<p class="fm-stats"><span>全站 ${stats.files} 个文件 · ${fmtSize(stats.bytes)}</span>${
+    mine ? `<span>我的 ${mine.files} 个 · ${fmtSize(mine.bytes)}</span>` : ""
   }</p>`;
 
   const body = `<section class="page-head">

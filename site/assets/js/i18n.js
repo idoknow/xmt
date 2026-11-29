@@ -39,18 +39,21 @@ window.XmtI18n = (() => {
   // 这样同一句模板不会因为单位不同（B / KB / MB / GB）而各要一条译文。
   // 一次扫描完成：已经出现的 {n} 占位符原样跳过，新数字接着编号。
   // 只吞「数字与单位之间」的空格，不吞单位后面的空格，否则 "0 张" 会变成 "{1}张"。
+  // 域名与版本号里的数字（yun.139.com、v1.2）不是变量，不能当占位符，
+  // 否则同一条文案会被拆成「139」与「1.2」两套互不相同的键。
   const normalize = (text) => {
     const nums = [];
     let next = Math.max(0, ...[...text.matchAll(/\{(\d+)\}/g)].map((item) => Number(item[1])));
-    const key = text.replace(
-      /\{\d+\}|\d+(?:[.,]\d+)?(?:[ \t\u00a0]?(?:[KMGT]?B|B\/s|%|px))?/gi,
-      (match) => {
-        if (match.startsWith("{")) return match;
-        next += 1;
-        nums.push(match.trim());
-        return `{${next}}`;
-      },
-    );
+    const key = text
+      .replace(/(?<![\w.:/-])\{\d+\}(?![\w/-])/g, (match) => match)
+      .replace(
+        /(?<![\w.:/-])\d+(?:[.,]\d+)?(?:[ \t\u00a0]?(?:[KMGT]?B|B\/s|%|px))?(?![\w.:/-])/gi,
+        (match) => {
+          next += 1;
+          nums.push(match.trim());
+          return `{${next}}`;
+        },
+      );
     return { key, nums };
   };
 
