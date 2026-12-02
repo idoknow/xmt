@@ -70,12 +70,19 @@
   transition: opacity 0.25s var(--ease);
 }
 
-/* 画质切换 */
-.cloud-modes {
+/* 右上角工具条：画质 + 全屏 */
+.cloud-tools {
   position: absolute;
   z-index: 2;
   inset-block-start: clamp(1rem, 3vw, 2.25rem);
   inset-inline-end: var(--gutter);
+  display: flex;
+  align-items: stretch;
+  gap: 0.4rem;
+}
+
+/* 画质切换 */
+.cloud-modes {
   display: flex;
   border: 1px solid var(--rule-strong);
   background: color-mix(in srgb, var(--paper) 82%, transparent);
@@ -107,11 +114,87 @@
   background: var(--ink);
 }
 
-/* 看点 */
+/* 全屏按钮 */
+.cloud-fs {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.2rem;
+  padding: 0;
+  border: 1px solid var(--rule-strong);
+  background: color-mix(in srgb, var(--paper) 82%, transparent);
+  backdrop-filter: blur(6px);
+  color: var(--ink-soft);
+  cursor: pointer;
+  transition: color 0.2s var(--ease), background 0.2s var(--ease), border-color 0.2s var(--ease);
+}
+
+.cloud-fs:hover {
+  color: var(--ink);
+  border-color: var(--ink);
+}
+
+.cloud-fs:focus-visible {
+  outline: 2px solid var(--vermilion);
+  outline-offset: 2px;
+}
+
+.cloud-fs[aria-pressed="true"] {
+  color: var(--paper);
+  background: var(--ink);
+  border-color: var(--ink);
+}
+
+.cloud-fs__ico {
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.cloud-fs__ico--out,
+.cloud-fs[aria-pressed="true"] .cloud-fs__ico--in {
+  display: none;
+}
+
+.cloud-fs[aria-pressed="true"] .cloud-fs__ico--out {
+  display: block;
+}
+
+/* 全屏时舞台铺满视口（原生全屏与 iOS 兜底两套） */
+.cloud-stage:fullscreen {
+  width: 100%;
+  height: 100%;
+  border-bottom: 0;
+}
+
+.cloud-stage:-webkit-full-screen {
+  width: 100%;
+  height: 100%;
+  border-bottom: 0;
+}
+
+.cloud-stage.is-faux-full {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  height: 100dvh;
+  border-bottom: 0;
+}
+
+body.is-cloud-fs-lock {
+  overflow: hidden;
+}
+
+/* 看点（压在加载面板上方，避免两者叠在一起） */
 .cloud-pois {
   position: absolute;
   z-index: 2;
-  inset-block-end: clamp(3.6rem, 8vh, 5rem);
+  inset-block-end: clamp(6.2rem, 12vh, 7.2rem);
   inset-inline-start: var(--gutter);
   display: flex;
   flex-wrap: wrap;
@@ -153,22 +236,48 @@
   position: absolute;
   z-index: 2;
   inset-block-end: clamp(1rem, 2.5vw, 1.6rem);
-  inset-inline-start: 50%;
-  transform: translateX(-50%);
+  inset-inline-start: var(--gutter);
+  width: clamp(15rem, 30vw, 23rem);
   display: flex;
-  align-items: center;
-  gap: 0.7rem;
-  padding: 0.4rem 0.8rem;
-  font-size: 0.75rem;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0.55rem 0.8rem 0.6rem;
   color: var(--muted);
-  background: color-mix(in srgb, var(--paper) 86%, transparent);
+  background: color-mix(in srgb, var(--paper) 88%, transparent);
   backdrop-filter: blur(6px);
   border: 1px solid var(--rule);
   transition: opacity 0.4s var(--ease);
 }
 
+.cloud-progress__head {
+  display: flex;
+  align-items: baseline;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.cloud-progress__pct {
+  flex: none;
+  min-width: 2.5em;
+  font-family: var(--serif);
+  font-size: 1rem;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.cloud-progress__phase {
+  min-width: 0;
+  font-size: 0.72rem;
+  line-height: 1.5;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .cloud-progress__track {
-  width: clamp(6rem, 18vw, 12rem);
+  position: relative;
   height: 2px;
   background: var(--rule-strong);
   overflow: hidden;
@@ -179,7 +288,33 @@
   width: 0;
   height: 100%;
   background: var(--vermilion);
-  transition: width 0.35s var(--ease);
+  transition: width 0.3s var(--ease);
+}
+
+.cloud-progress__meta {
+  font-size: 0.68rem;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--faint);
+}
+
+.cloud-progress__meta:empty {
+  display: none;
+}
+
+/* 还没拿到清单：给一条来回跑的短条，表示「在动，但还不知道有多长」 */
+.cloud-progress.is-indet .cloud-progress__bar {
+  width: 34%;
+  animation: cloud-indet 1.5s var(--ease) infinite;
+}
+
+@keyframes cloud-indet {
+  from {
+    transform: translateX(-110%);
+  }
+  to {
+    transform: translateX(320%);
+  }
 }
 
 .cloud-progress.is-done .cloud-progress__bar {
@@ -189,6 +324,12 @@
 .cloud-progress.is-hidden {
   opacity: 0;
   pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cloud-progress.is-indet .cloud-progress__bar {
+    animation-duration: 3s;
+  }
 }
 
 /* 操作提示 */
@@ -321,17 +462,30 @@
     font-size: 0.85rem;
   }
 
-  .cloud-modes {
+  .cloud-tools {
     inset-block-start: auto;
-    inset-block-end: 8.4rem;
+    inset-block-end: 9.4rem;
     inset-inline-start: var(--gutter);
     inset-inline-end: auto;
   }
 
+  /* 窄屏不换行，改成一条可横向滑动的胶囊带，避免和下面的进度面板叠在一起 */
   .cloud-pois {
-    inset-block-end: 4.6rem;
+    inset-block-end: 6rem;
     max-width: calc(100% - 2 * var(--gutter));
     gap: 0.3rem;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .cloud-pois::-webkit-scrollbar {
+    display: none;
+  }
+
+  .cloud-poi {
+    flex: none;
   }
 
   .cloud-poi {
@@ -345,26 +499,11 @@
 
   .cloud-progress {
     inset-block-end: 0.9rem;
-    white-space: nowrap;
-    max-width: calc(100% - 2 * var(--gutter));
-  }
-
-  .cloud-progress__text {
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .cloud-progress__track {
-    width: 5rem;
+    width: min(calc(100% - 2 * var(--gutter)), 22rem);
   }
 }
 
 @media (max-width: 900px) {
-  .cloud-progress__text {
-    white-space: nowrap;
-  }
-
   /* 窄屏时说明区改成上下排，避免标题被压成一字一行 */
   #about-model .section__head {
     flex-direction: column;

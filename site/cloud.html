@@ -54,20 +54,42 @@
           </p>
         </div>
 
-        <div class="cloud-modes" data-cloud-modes role="group" aria-label="画质">
-          <button type="button" data-mode="auto" aria-pressed="true">自动</button>
-          <button type="button" data-mode="hd">高清</button>
-          <button type="button" data-mode="lite">省流</button>
+        <div class="cloud-tools">
+          <div class="cloud-modes" data-cloud-modes role="group" aria-label="画质">
+            <button type="button" data-mode="auto" aria-pressed="true">自动</button>
+            <button type="button" data-mode="hd">高清</button>
+            <button type="button" data-mode="lite">省流</button>
+          </div>
+          <button class="cloud-fs" type="button" data-cloud-full aria-pressed="false" aria-label="全屏显示" title="全屏显示（F）">
+            <svg class="cloud-fs__ico cloud-fs__ico--in" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
+            </svg>
+            <svg class="cloud-fs__ico cloud-fs__ico--out" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" />
+            </svg>
+          </button>
         </div>
 
         <nav class="cloud-pois" data-cloud-pois aria-label="看点"></nav>
 
-        <div class="cloud-progress">
-          <div class="cloud-progress__track"><span class="cloud-progress__bar" data-cloud-bar></span></div>
-          <span class="cloud-progress__text" data-cloud-bar-text>正在唤醒校园…</span>
+        <div class="cloud-progress is-indet" role="group" aria-label="模型载入进度">
+          <div class="cloud-progress__head">
+            <span class="cloud-progress__pct" data-cloud-pct>0%</span>
+            <span class="cloud-progress__phase" data-cloud-phase>正在唤醒校园…</span>
+          </div>
+          <div
+            class="cloud-progress__track"
+            role="progressbar"
+            aria-label="模型载入"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            aria-valuenow="0"
+            data-cloud-track
+          ><span class="cloud-progress__bar" data-cloud-bar></span></div>
+          <span class="cloud-progress__meta" data-cloud-meta></span>
         </div>
 
-        <p class="cloud-hint" data-cloud-hint>拖动旋转 · 滚轮缩放 · 右键平移</p>
+        <p class="cloud-hint" data-cloud-hint>拖动旋转 · 滚轮缩放 · 右键平移 · F 全屏</p>
 
         <div class="cloud-fail" data-cloud-fail hidden>
           <p>这台设备没有开启 WebGL2，三维模型无法显示。</p>
