@@ -86,7 +86,13 @@
             aria-valuenow="0"
             data-cloud-track
           ><span class="cloud-progress__bar" data-cloud-bar></span></div>
-          <span class="cloud-progress__meta" data-cloud-meta></span>
+          <div class="cloud-progress__foot">
+            <span class="cloud-progress__meta" data-cloud-meta></span>
+            <span class="cloud-progress__net" data-cloud-net hidden>
+              <canvas class="cloud-progress__spark" data-cloud-spark aria-hidden="true"></canvas>
+              <span class="cloud-progress__speed" data-cloud-speed></span>
+            </span>
+          </div>
         </div>
 
         <p class="cloud-hint" data-cloud-hint>拖动旋转 · 滚轮缩放 · 右键平移 · F 全屏</p>
@@ -161,6 +167,12 @@
           <p class="cloud-source">
             采集与处理：桂林中学新媒体 · 本页模型由摄影测量管线（OpenDroneMap）生成，
             浏览器端用 three.js 渲染。模型仅用于校园展示，不作测量依据。
+          </p>
+
+          <p class="cloud-cache" data-cloud-cache hidden>
+            <span class="cloud-cache__dot" aria-hidden="true"></span>
+            <span data-cloud-cache-text>模型还没缓存。</span>
+            <button class="cloud-cache__clear" type="button" data-cloud-cache-clear hidden>清除缓存</button>
           </p>
         </div>
       </section>

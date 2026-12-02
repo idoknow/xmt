@@ -291,6 +291,14 @@ body.is-cloud-fs-lock {
   transition: width 0.3s var(--ease);
 }
 
+.cloud-progress__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  min-height: 1rem;
+}
+
 .cloud-progress__meta {
   font-size: 0.68rem;
   letter-spacing: 0.02em;
@@ -299,6 +307,38 @@ body.is-cloud-fs-lock {
 }
 
 .cloud-progress__meta:empty {
+  display: none;
+}
+
+/* 网速：一个小折线 + 当前速率。走本地缓存时整块收起，免得冒出几百 MB/s 的假数字 */
+.cloud-progress__net {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex: none;
+  font-size: 0.68rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+  color: var(--ink-soft);
+}
+
+.cloud-progress__net[hidden] {
+  display: none;
+}
+
+.cloud-progress__spark {
+  display: block;
+  width: 64px;
+  height: 16px;
+  opacity: 0.9;
+}
+
+.cloud-progress__speed {
+  min-width: 4.2em;
+  text-align: end;
+}
+
+.cloud-progress.is-cache .cloud-progress__net {
   display: none;
 }
 
@@ -443,6 +483,57 @@ body.is-cloud-fs-lock {
   color: var(--faint);
 }
 
+/* 本地缓存状态：一行小字，圆点是实心就表示模型已经在本地 */
+.cloud-cache {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.55rem;
+  margin-block: 0.9rem 0;
+  font-size: 0.78rem;
+  line-height: 1.8;
+  color: var(--faint);
+}
+
+.cloud-cache__dot {
+  align-self: center;
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 50%;
+  border: 1px solid var(--rule-strong);
+  background: transparent;
+  transition: background 0.3s var(--ease), border-color 0.3s var(--ease);
+}
+
+.cloud-cache.is-on .cloud-cache__dot {
+  background: var(--ink);
+  border-color: var(--ink);
+}
+
+.cloud-cache__clear {
+  appearance: none;
+  padding: 0;
+  border: 0;
+  font: inherit;
+  color: var(--muted);
+  background: none;
+  text-decoration: underline;
+  text-decoration-color: var(--rule-strong);
+  text-underline-offset: 0.28em;
+  cursor: pointer;
+  transition: color 0.2s var(--ease), text-decoration-color 0.2s var(--ease);
+}
+
+.cloud-cache__clear:hover {
+  color: var(--ink);
+  text-decoration-color: currentColor;
+}
+
+.cloud-cache__clear:focus-visible {
+  outline: 2px solid var(--vermilion);
+  outline-offset: 3px;
+}
+
 @media (max-width: 640px) {
   .cloud-stage {
     height: clamp(26rem, 66vh, 36rem);
@@ -500,6 +591,14 @@ body.is-cloud-fs-lock {
   .cloud-progress {
     inset-block-end: 0.9rem;
     width: min(calc(100% - 2 * var(--gutter)), 22rem);
+  }
+
+  .cloud-progress__spark {
+    width: 48px;
+  }
+
+  .cloud-progress__speed {
+    min-width: 3.8em;
   }
 }
 
