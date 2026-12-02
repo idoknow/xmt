@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>云上桂中 · 桂林中学新媒体</title>
+    <meta
+      name="description"
+      content="云上桂中：用 184 张航拍照片重建的桂林中学临桂校区实景三维模型，可在浏览器里自由环视、走近校门与操场。"
+    />
+    <meta name="theme-color" content="#f6f3ec" />
+    <link rel="icon" href="/assets/img/school-emblem-336.webp" type="image/webp" />
+    <link rel="preload" href="/assets/fonts/newsreader-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/assets/css/style.css" />
+    <link rel="stylesheet" href="/assets/css/cloud.css" />
+    <link rel="canonical" href="https://xmt.idoknow.top/cloud" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="云上桂中 · 桂林中学临桂校区实景三维" />
+    <meta property="og:description" content="184 张航拍照片，3884 万个点，一座可以在浏览器里走进去的校园。" />
+    <meta property="og:url" content="https://xmt.idoknow.top/cloud" />
+  </head>
+  <body id="top">
+    <a class="skip" href="#main">跳到正文</a>
+
+    <header class="masthead">
+      <div class="wrap masthead__inner">
+        <a class="brand" href="/">
+          <img class="brand__mark" src="/assets/img/school-emblem-336.webp" alt="桂林中学校徽" width="336" height="336" decoding="async" />
+          <span class="brand__text">
+            <span class="brand__name">桂林中学新媒体</span>
+            <span class="brand__sub">XMT · Guilin Middle School</span>
+          </span>
+        </a>
+        <nav class="nav" aria-label="主导航">
+          <a href="/">首页</a>
+          <a href="/cloud" aria-current="page">云上桂中</a>
+          <a href="/tools">工具</a>
+          <a href="/image">图床</a>
+          <a href="/memories">媒体库</a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main">
+      <!-- 三维舞台 -->
+      <section class="cloud-stage" aria-label="临桂校区实景三维模型">
+        <div class="cloud-stage__canvas" data-cloud-stage></div>
+
+        <div class="cloud-stage__head">
+          <p class="eyebrow">Cloud Guizhong · 临桂校区</p>
+          <h1 class="cloud-stage__title">云上<em>桂中</em></h1>
+          <p class="cloud-stage__lead" data-cloud-title>
+            184 张航拍照片，3884 万个点，把临桂校区搬进浏览器。
+          </p>
+        </div>
+
+        <div class="cloud-modes" data-cloud-modes role="group" aria-label="画质">
+          <button type="button" data-mode="auto" aria-pressed="true">自动</button>
+          <button type="button" data-mode="hd">高清</button>
+          <button type="button" data-mode="lite">省流</button>
+        </div>
+
+        <nav class="cloud-pois" data-cloud-pois aria-label="看点"></nav>
+
+        <div class="cloud-progress">
+          <div class="cloud-progress__track"><span class="cloud-progress__bar" data-cloud-bar></span></div>
+          <span class="cloud-progress__text" data-cloud-bar-text>正在唤醒校园…</span>
+        </div>
+
+        <p class="cloud-hint" data-cloud-hint>拖动旋转 · 滚轮缩放 · 右键平移</p>
+
+        <div class="cloud-fail" data-cloud-fail hidden>
+          <p>这台设备没有开启 WebGL2，三维模型无法显示。</p>
+          <p>换用新版 Chrome、Edge 或 Safari 再试，或在设置里打开硬件加速。</p>
+        </div>
+      </section>
+
+      <!-- 说明 -->
+      <section class="section" id="about-model">
+        <div class="wrap">
+          <header class="section__head">
+            <div>
+              <p class="eyebrow">01 / The Model</p>
+              <h2 class="section__title">这段模型是怎么来的</h2>
+            </div>
+            <p class="section__note">
+              不是建模师搭的，是用照片算出来的。相机飞过校园，把看到的每一面拍成照片，
+              再由算法反推出这些照片是站在哪里、朝哪个方向拍的，最后把千万个同名点连成面。
+            </p>
+          </header>
+
+          <div class="cloud-facts">
+            <div class="cloud-fact">
+              <span class="cloud-fact__num">184</span>
+              <span class="cloud-fact__unit">张</span>
+              <p>航拍影像，分两批采集。云台垂直向下，航高约 103 米，地面分辨率约 1 厘米。</p>
+            </div>
+            <div class="cloud-fact">
+              <span class="cloud-fact__num">3884</span>
+              <span class="cloud-fact__unit">万点</span>
+              <p>稠密点云。点间距 5 厘米，足球场草坪的坡度被拉到 1.03%——真实球场大约就是这个数。</p>
+            </div>
+            <div class="cloud-fact">
+              <span class="cloud-fact__num">0.80</span>
+              <span class="cloud-fact__unit">像素</span>
+              <p>空三重投影误差。这个数字越小，说明 167 张有效照片的位姿算得越准。</p>
+            </div>
+            <div class="cloud-fact">
+              <span class="cloud-fact__num">16</span>
+              <span class="cloud-fact__unit">块</span>
+              <p>模型按区域切成 16 块分别贴图，浏览器按视角远近逐块加载，所以不用等一整包下完。</p>
+            </div>
+          </div>
+
+          <div class="cloud-notes">
+            <div>
+              <h3>能看清什么</h3>
+              <p>
+                屋面、跑道、球场、铺装、窗格、连廊、看台阶梯都能分辨。
+                贴图中位纹理精度约 <b>0.97 厘米/像素</b>，最差的一块在 1.08 厘米。
+              </p>
+            </div>
+            <div>
+              <h3>看不出什么</h3>
+              <p>
+                室内、檐底、被树冠遮住的一侧不在照片里，模型上就是空白或破面。
+                玻璃幕墙因为反光，几何会有些扭曲。这些都原样保留，没有修图。
+              </p>
+            </div>
+            <div>
+              <h3>坐标与高程</h3>
+              <p>
+                平面坐标采用 CGCS2000 / UTM 49N，模型高程整体存在米级偏差——
+                没有地面控制点，只有机载 GPS 与气压高度，相对高差可信，绝对高程不可信。
+              </p>
+            </div>
+          </div>
+
+          <p class="cloud-source">
+            采集与处理：桂林中学新媒体 · 本页模型由摄影测量管线（OpenDroneMap）生成，
+            浏览器端用 three.js 渲染。模型仅用于校园展示，不作测量依据。
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer" id="footer">
+      <div class="wrap">
+        <div class="footer__lead">
+          <div class="footer__brand">
+            <img src="/assets/img/school-emblem-336.webp" alt="桂林中学校徽" width="336" height="336" decoding="async" />
+            <div class="footer__id">
+              <strong>桂林中学新媒体</strong>
+              <span>XMT · Guilin Middle School</span>
+            </div>
+          </div>
+          <div class="footer__words">
+            <p class="footer__quote">最普通的街景，只要按下快门的那一刻是真诚的，它就是杰作。</p>
+            <p class="footer__quote">百年学府，风华正茂。桂中的校园藏着许多美好的点点滴滴。</p>
+          </div>
+        </div>
+
+        <div class="footer__cols">
+          <nav class="footer__col" aria-label="页脚 · 站点">
+            <h2>站点</h2>
+            <ul>
+              <li><a href="/">首页</a></li>
+              <li><a href="/cloud">云上桂中</a></li>
+              <li><a href="/tools">在线工具</a></li>
+              <li><a href="/about">关于</a></li>
+            </ul>
+          </nav>
+          <nav class="footer__col" aria-label="页脚 · 媒体库">
+            <h2>媒体库</h2>
+            <ul>
+              <li><a href="/memories">全部媒体</a></li>
+              <li><a href="/memories/links">分享链接</a></li>
+              <li><a href="/memories?sort=new">最近上传</a></li>
+            </ul>
+          </nav>
+          <div class="footer__col">
+            <h2>联系</h2>
+            <ul>
+              <li><a href="https://v.douyin.com/WQSM2axNI2Q/" target="_blank" rel="noopener noreferrer">抖音 · glzx1905</a></li>
+              <li><a href="https://v.douyin.com/4z7HjqtwpTk/" target="_blank" rel="noopener noreferrer">抖音 · Life 摄影社</a></li>
+              <li><a href="https://user.qzone.qq.com/3020148211" target="_blank" rel="noopener noreferrer">QQ 空间 · 时光驿客</a></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="footer__base">
+          <span class="footer__copy">© <span data-year>2026</span> 桂林中学新媒体</span>
+          <a class="footer__icp" href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">
+            <span class="footer__icp-dot" aria-hidden="true"></span>
+            桂ICP备2020008331号-1
+          </a>
+          <a class="footer__up" href="#top">回到顶部 ↑</a>
+        </div>
+      </div>
+    </footer>
+
+    <script src="/assets/js/i18n.js" defer></script>
+    <script src="/assets/js/site.js" defer></script>
+    <script type="module" src="/assets/cloud/viewer.js"></script>
+  </body>
+</html>

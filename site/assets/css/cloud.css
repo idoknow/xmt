@@ -1,0 +1,378 @@
+/* 云上桂中 —— 三维舞台与说明版式
+   沿用站点纸面 / 藏青墨 / 朱红；舞台占满视口高度，浮层文字压在半透明纸色底上。 */
+
+.cloud-stage {
+  position: relative;
+  height: clamp(30rem, 78vh, 56rem);
+  background: var(--paper-2);
+  overflow: hidden;
+  border-bottom: 1px solid var(--rule);
+  isolation: isolate;
+}
+
+.cloud-stage__canvas {
+  position: absolute;
+  inset: 0;
+  cursor: grab;
+}
+
+.cloud-stage__canvas:active {
+  cursor: grabbing;
+}
+
+.cloud-stage__canvas canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+/* 四角渐隐，让画面边界不硬切到纸色 */
+.cloud-stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(to bottom, color-mix(in srgb, var(--paper) 92%, transparent) 0%, transparent 22%),
+    linear-gradient(to top, color-mix(in srgb, var(--paper) 88%, transparent) 0%, transparent 26%);
+  z-index: 1;
+}
+
+.cloud-stage__head {
+  position: absolute;
+  inset-block-start: clamp(1rem, 3vw, 2.25rem);
+  inset-inline-start: var(--gutter);
+  z-index: 2;
+  pointer-events: none;
+  max-width: 34rem;
+}
+
+.cloud-stage__title {
+  margin: 0.2rem 0 0.5rem;
+  font-family: var(--serif);
+  font-size: clamp(2.4rem, 6vw, 4.2rem);
+  line-height: 1.02;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+.cloud-stage__title em {
+  font-style: normal;
+  color: var(--vermilion);
+}
+
+.cloud-stage__lead {
+  margin: 0;
+  max-width: 26rem;
+  font-size: 0.95rem;
+  line-height: 1.7;
+  color: var(--ink-soft);
+  transition: opacity 0.25s var(--ease);
+}
+
+/* 画质切换 */
+.cloud-modes {
+  position: absolute;
+  z-index: 2;
+  inset-block-start: clamp(1rem, 3vw, 2.25rem);
+  inset-inline-end: var(--gutter);
+  display: flex;
+  border: 1px solid var(--rule-strong);
+  background: color-mix(in srgb, var(--paper) 82%, transparent);
+  backdrop-filter: blur(6px);
+}
+
+.cloud-modes button {
+  appearance: none;
+  border: 0;
+  background: none;
+  padding: 0.45rem 0.85rem;
+  font: inherit;
+  font-size: 0.82rem;
+  color: var(--muted);
+  cursor: pointer;
+  transition: color 0.2s var(--ease), background 0.2s var(--ease);
+}
+
+.cloud-modes button + button {
+  border-inline-start: 1px solid var(--rule);
+}
+
+.cloud-modes button:hover {
+  color: var(--ink);
+}
+
+.cloud-modes button[aria-pressed="true"] {
+  color: var(--paper);
+  background: var(--ink);
+}
+
+/* 看点 */
+.cloud-pois {
+  position: absolute;
+  z-index: 2;
+  inset-block-end: clamp(3.6rem, 8vh, 5rem);
+  inset-inline-start: var(--gutter);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  max-width: min(42rem, 60vw);
+}
+
+.cloud-poi {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.34rem 0.7rem;
+  border: 1px solid var(--rule-strong);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--paper) 86%, transparent);
+  backdrop-filter: blur(6px);
+  font: inherit;
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+  cursor: pointer;
+  transition: color 0.2s var(--ease), border-color 0.2s var(--ease), transform 0.2s var(--ease);
+}
+
+.cloud-poi:hover {
+  color: var(--ink);
+  border-color: var(--ink);
+  transform: translateY(-1px);
+}
+
+.cloud-poi__dot {
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 50%;
+  background: var(--vermilion);
+}
+
+/* 载入进度 */
+.cloud-progress {
+  position: absolute;
+  z-index: 2;
+  inset-block-end: clamp(1rem, 2.5vw, 1.6rem);
+  inset-inline-start: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.4rem 0.8rem;
+  font-size: 0.75rem;
+  color: var(--muted);
+  background: color-mix(in srgb, var(--paper) 86%, transparent);
+  backdrop-filter: blur(6px);
+  border: 1px solid var(--rule);
+  transition: opacity 0.4s var(--ease);
+}
+
+.cloud-progress__track {
+  width: clamp(6rem, 18vw, 12rem);
+  height: 2px;
+  background: var(--rule-strong);
+  overflow: hidden;
+}
+
+.cloud-progress__bar {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: var(--vermilion);
+  transition: width 0.35s var(--ease);
+}
+
+.cloud-progress.is-done .cloud-progress__bar {
+  background: var(--ink);
+}
+
+.cloud-progress.is-hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* 操作提示 */
+.cloud-hint {
+  position: absolute;
+  z-index: 2;
+  inset-block-end: clamp(1rem, 2.5vw, 1.6rem);
+  inset-inline-end: var(--gutter);
+  margin: 0;
+  font-size: 0.72rem;
+  letter-spacing: 0.02em;
+  color: var(--faint);
+  opacity: 1;
+  transition: opacity 0.4s var(--ease);
+}
+
+.cloud-hint.is-off {
+  opacity: 0;
+}
+
+/* 降级 */
+.cloud-fail {
+  position: absolute;
+  z-index: 3;
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+  max-width: 26rem;
+  padding: 1.4rem 1.6rem;
+  background: var(--paper);
+  border: 1px solid var(--rule-strong);
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+  line-height: 1.7;
+  text-align: center;
+}
+
+.cloud-fail p {
+  margin: 0.3rem 0;
+}
+
+/* 说明区 */
+.cloud-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: 1px;
+  margin-block: clamp(1.6rem, 4vw, 2.6rem);
+  background: var(--rule);
+  border: 1px solid var(--rule);
+}
+
+.cloud-fact {
+  background: var(--paper);
+  padding: clamp(1rem, 2.4vw, 1.5rem);
+}
+
+.cloud-fact__num {
+  font-family: var(--serif);
+  font-size: clamp(2rem, 4.4vw, 2.9rem);
+  line-height: 1;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.cloud-fact__unit {
+  margin-inline-start: 0.2rem;
+  font-size: 0.85rem;
+  color: var(--vermilion);
+}
+
+.cloud-fact p {
+  margin: 0.6rem 0 0;
+  font-size: 0.84rem;
+  line-height: 1.7;
+  color: var(--muted);
+}
+
+.cloud-notes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: clamp(1.2rem, 3vw, 2.4rem);
+  border-top: 1px solid var(--rule);
+  padding-top: clamp(1.2rem, 3vw, 2rem);
+}
+
+.cloud-notes h3 {
+  margin: 0 0 0.5rem;
+  font-family: var(--serif);
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.cloud-notes p {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.8;
+  color: var(--ink-soft);
+}
+
+.cloud-notes b {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.cloud-source {
+  margin-block: clamp(1.6rem, 4vw, 2.4rem) 0;
+  padding-top: 1rem;
+  border-top: 1px solid var(--rule);
+  font-size: 0.78rem;
+  line-height: 1.8;
+  color: var(--faint);
+}
+
+@media (max-width: 640px) {
+  .cloud-stage {
+    height: clamp(26rem, 66vh, 36rem);
+  }
+
+  .cloud-stage__head {
+    inset-inline: var(--gutter);
+    max-width: none;
+  }
+
+  .cloud-stage__title {
+    font-size: clamp(2rem, 9.4vw, 2.7rem);
+  }
+
+  .cloud-stage__lead {
+    max-width: 100%;
+    font-size: 0.85rem;
+  }
+
+  .cloud-modes {
+    inset-block-start: auto;
+    inset-block-end: 8.4rem;
+    inset-inline-start: var(--gutter);
+    inset-inline-end: auto;
+  }
+
+  .cloud-pois {
+    inset-block-end: 4.6rem;
+    max-width: calc(100% - 2 * var(--gutter));
+    gap: 0.3rem;
+  }
+
+  .cloud-poi {
+    font-size: 0.74rem;
+    padding: 0.28rem 0.6rem;
+  }
+
+  .cloud-hint {
+    display: none;
+  }
+
+  .cloud-progress {
+    inset-block-end: 0.9rem;
+    white-space: nowrap;
+    max-width: calc(100% - 2 * var(--gutter));
+  }
+
+  .cloud-progress__text {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .cloud-progress__track {
+    width: 5rem;
+  }
+}
+
+@media (max-width: 900px) {
+  .cloud-progress__text {
+    white-space: nowrap;
+  }
+
+  /* 窄屏时说明区改成上下排，避免标题被压成一字一行 */
+  #about-model .section__head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.75rem;
+  }
+
+  .cloud-notes {
+    grid-template-columns: 1fr;
+  }
+}
