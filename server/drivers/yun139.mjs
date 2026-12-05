@@ -10,6 +10,11 @@
 //   * 之后所有业务请求打在该主机上：POST /file/list、/file/getDownloadUrl、/file/create …
 //   * 每个请求带 mcloud-sign: "<ts>,<rand>,<sign>"，sign = MD5(
 //       MD5(base64(排序后的 encodeURIComponent(body))) + MD5(ts + ":" + rand) ) 转大写
+//
+// 路径约定：139 的接口只认 fileId，而本站到处用的是「名字路径」
+// （/用户上传/张三/2026-12/IMG.jpg，媒体表里存的也是这个），
+// 直接把名字当 fileId 发过去会得到「请求参数不合法(00010002)」。
+// 所以所有入口都先 resolve() 把路径逐段翻译成 fileId，id 路径与名字路径都认。
 import { createReadStream } from "node:fs";
 import { stat as statFile } from "node:fs/promises";
 import { createHash, randomBytes, createDecipheriv } from "node:crypto";
@@ -114,6 +119,16 @@ function credentialsOf(cfg) {
   return { authorization, account, token, source };
 }
 
+// 统一成 /a/b 的形式：去重复斜杠、去首尾斜杠，空路径当根
+const normalize = (input) => {
+  const parts = String(input || "")
+    .split("/")
+    .filter((part) => part && part !== ".");
+  return "/" + parts.join("/");
+};
+
+const joinPath = (dir, fileId) => `${dir === "/" || dir === "" ? "" : dir.replace(/\/+$/, "")}/${fileId}`;
+
 export function yun139Driver(cfg = {}) {
   const rawCookie = String(cfg.cookie || "");
   if (rawCookie && !/ORCHES-C-TOKEN|ORCHES-I-ACCOUNT-ENCRYPT/i.test(rawCookie)) {
@@ -195,7 +210,9 @@ export function yun139Driver(cfg = {}) {
           { status: 502 },
         );
       }
-      throw Object.assign(new Error(`139 请求失败（${res.status}）：${message}`), { status: 502 });
+      // 00010002 = 参数不合法，最常见的就是 fileId 不是真的 fileId（路径对不上）
+      const hint = /00010002/.test(String(message)) ? "（fileId 或目录已失效，刷新一下目录再试）" : "";
+      throw Object.assign(new Error(`139 请求失败（${res.status}）：${message}${hint}`), { status: 502 });
     }
     return data;
   };
@@ -221,90 +238,126 @@ export function yun139Driver(cfg = {}) {
     return data?.data ?? data;
   };
 
-  // 路径形如 /<父目录id>/<文件id>，取最后一段才是 139 的 fileId
-  const idOf = (target) => {
-    const parts = String(target || "").split("/").filter(Boolean);
-    return parts.length ? parts[parts.length - 1] : rootFolderId;
+  const ROOT = { path: "/", fileId: rootFolderId, name: "移动云盘", isDir: true, size: 0, modified: null, thumb: null };
+
+  // 目录内容缓存：同一个请求里 stat()/prettyPath 会反复列同一层
+  const childrenCache = new Map();
+  // 路径 → 节点 的解析缓存，名字路径改完名/移动后要清掉
+  const pathCache = new Map();
+  const LIST_MS = 3000;
+  const PATH_MS = 60 * 1000;
+  const clearCaches = () => {
+    childrenCache.clear();
+    pathCache.clear();
   };
 
-  const joinPath = (dir, fileId) => `${dir === "/" || dir === "" ? "" : dir.replace(/\/+$/, "")}/${fileId}`;
+  // 按 parentFileId 列一层（分页拉全），返回不带 path 的原始条目
+  const childrenOf = async (parentFileId, fresh = false) => {
+    if (!fresh) {
+      const hit = childrenCache.get(parentFileId);
+      if (hit && Date.now() - hit.at < LIST_MS) return hit.items;
+    }
+    const items = [];
+    let cursor = "";
+    for (let page = 0; page < 200; page += 1) {
+      const data = await call("/file/list", {
+        imageThumbnailStyleList: ["Small", "Large"],
+        orderBy: "updated_at",
+        orderDirection: "DESC",
+        pageInfo: { pageCursor: cursor, pageSize: 100 },
+        parentFileId,
+      });
+      for (const item of data?.items || []) {
+        items.push({
+          name: item.name || item.fileName || "",
+          fileId: item.fileId,
+          isDir: item.type === "folder",
+          size: Number(item.size || 0),
+          modified: item.updatedAt || item.createdAt || null,
+          // 新个人云返回 thumbnailUrls（对象数组），老接口是 thumbnails，两种都兜一下
+          thumb: item.thumbnailUrls?.[0]?.url || item.thumbnails?.[0]?.url || null,
+        });
+      }
+      cursor = data?.nextPageCursor || "";
+      if (!cursor) break;
+    }
+    childrenCache.set(parentFileId, { at: Date.now(), items });
+    return items;
+  };
 
-  // 列目录会被 stat() 反复用到（详情/预览），给个很短的缓存
-  const listCache = new Map();
-  const CACHE_MS = 3000;
-  const forget = (dir) => {
-    if (dir == null) listCache.clear();
-    else listCache.delete(dir);
+  // 把任意路径翻译成 139 的节点。每一段先按 fileId 匹配，再按名字匹配，
+  // 这样「浏览列表拿到的 id 路径」和「媒体表里的名字路径」都能走通。
+  const resolve = async (target) => {
+    const clean = normalize(target);
+    if (clean === "/") return ROOT;
+    const hit = pathCache.get(clean);
+    if (hit && Date.now() - hit.at < PATH_MS) return hit.node;
+    let node = ROOT;
+    for (const segment of clean.split("/").filter(Boolean)) {
+      const items = await childrenOf(node.fileId);
+      const found = items.find((item) => item.fileId === segment) || items.find((item) => item.name === segment);
+      if (!found) {
+        throw Object.assign(new Error(`139 里找不到「${segment}」（${clean}）`), { status: 404 });
+      }
+      node = {
+        path: joinPath(node.path, found.fileId),
+        fileId: found.fileId,
+        name: found.name,
+        isDir: found.isDir,
+        size: found.size,
+        modified: found.modified,
+        thumb: found.thumb,
+      };
+    }
+    pathCache.set(clean, { at: Date.now(), node });
+    return node;
   };
 
   return {
     name: "yun139",
 
     async list(dir = "/") {
-      const cleanDir = dir === "" ? "/" : dir;
-      const cached = listCache.get(cleanDir);
-      if (cached && Date.now() - cached.at < CACHE_MS) return cached.items;
-      const parentFileId = cleanDir === "/" ? rootFolderId : idOf(cleanDir);
-      const items = [];
-      let cursor = "";
-      for (let page = 0; page < 200; page += 1) {
-        const data = await call("/file/list", {
-          imageThumbnailStyleList: ["Small", "Large"],
-          orderBy: "updated_at",
-          orderDirection: "DESC",
-          pageInfo: { pageCursor: cursor, pageSize: 100 },
-          parentFileId,
-        });
-        for (const item of data?.items || []) {
-          const isDir = item.type === "folder";
-          items.push({
-            name: item.name || item.fileName || "",
-            // 目录里每一项的路径都带上它所在的目录，否则子目录里的文件会被当成根目录文件
-            path: joinPath(cleanDir, item.fileId),
-            fileId: item.fileId,
-            isDir,
-            size: Number(item.size || 0),
-            modified: item.updatedAt || item.createdAt || null,
-            thumb: item.thumbnails?.[0]?.url || null,
-          });
-        }
-        cursor = data?.nextPageCursor || "";
-        if (!cursor) break;
-      }
-      listCache.set(cleanDir, { at: Date.now(), items });
-      return items;
+      const clean = normalize(dir);
+      const node = await resolve(clean);
+      if (!node.isDir) throw Object.assign(new Error(`139「${node.name}」不是目录`), { status: 400 });
+      const items = await childrenOf(node.fileId);
+      // 子项路径用「名字」拼（和本地/WebDAV 驱动一致）：
+      // 媒体表里存的是名字路径，前台的目录权限也是按名字路径判的，
+      // 这里若返回 fileId，成员进自己的目录会被判成越界。
+      const prefix = clean === "/" ? "" : clean;
+      return items.map((item) => ({ ...item, path: joinPath(prefix, item.name) }));
     },
 
     async stat(target) {
-      const clean = target === "/" || target === "" ? "/" : target.replace(/\/+$/, "");
-      if (clean === "/") return { path: "/", fileId: rootFolderId, name: "移动云盘", isDir: true, size: 0, modified: null };
-      // 139 没有「按 id 查一条」的公开接口，只能列父目录再挑出来
-      const parent = clean.slice(0, clean.lastIndexOf("/")) || "/";
-      const list = await this.list(parent).catch(() => []);
-      const hit = list.find((item) => item.path === clean);
-      if (hit) return hit;
-      return { path: clean, fileId: idOf(clean), name: idOf(clean), isDir: false, size: 0, modified: null };
+      const clean = normalize(target);
+      try {
+        const node = await resolve(clean);
+        return { ...node, path: clean };
+      } catch (error) {
+        // 找不到就是 null（调用方靠它判断重名/是否存在），别的错误照旧抛
+        if (error.status === 404) return null;
+        throw error;
+      }
     },
 
     async ensureDir(target) {
-      const clean = String(target || "/").replace(/\/+$/, "") || "/";
+      const clean = normalize(target);
       if (clean === "/") return "/";
-      const segments = clean.split("/").filter(Boolean);
-      let parent = "/";
-      for (const name of segments) {
-        const list = await this.list(parent).catch(() => []);
-        const hit = list.find((item) => item.isDir && item.name === name);
-        if (hit) {
-          parent = hit.path;
+      let node = ROOT;
+      for (const name of clean.split("/").filter(Boolean)) {
+        const items = await childrenOf(node.fileId);
+        const found = items.find((item) => item.isDir && (item.name === name || item.fileId === name));
+        if (found) {
+          node = { path: joinPath(node.path, found.fileId), fileId: found.fileId, name: found.name, isDir: true };
           continue;
         }
-        const created = await call("/file/create", { parentFileId: idOf(parent), name, type: "folder" });
-        const fileId = created?.fileId || created?.fileID || created?.data?.fileId;
+        const created = await call("/file/create", { parentFileId: node.fileId, name, type: "folder" });
+        const fileId = created?.fileId || created?.fileID;
         if (!fileId) throw Object.assign(new Error("139 新建目录失败（没有返回 fileId）"), { status: 502 });
-        listCache.delete(parent);
-        parent = joinPath(parent, fileId);
+        clearCaches();
+        node = { path: joinPath(node.path, fileId), fileId, name, isDir: true };
       }
-      return parent;
+      return clean;
     },
 
     async mkdir(target) {
@@ -312,7 +365,9 @@ export function yun139Driver(cfg = {}) {
     },
 
     async download(target) {
-      const data = await call("/file/getDownloadUrl", { fileId: idOf(target) });
+      const node = await resolve(target);
+      if (node.isDir) throw Object.assign(new Error(`139「${node.name}」是目录，不能下载`), { status: 400 });
+      const data = await call("/file/getDownloadUrl", { fileId: node.fileId });
       const url = data?.cdnUrl || data?.url;
       if (!url) throw Object.assign(new Error("139 没有返回下载地址"), { status: 502 });
       const res = await fetch(url);
@@ -326,14 +381,18 @@ export function yun139Driver(cfg = {}) {
 
     async write(target, { filePath }) {
       const info = await statFile(filePath);
-      const name = String(target).split("/").filter(Boolean).pop();
-      const parentFileId = String(target).replace(/\/[^/]+$/, "").replace(/^\//, "") || rootFolderId;
+      const clean = normalize(target);
+      const name = clean.split("/").filter(Boolean).pop();
+      const parentPath = clean.slice(0, clean.lastIndexOf("/")) || "/";
+      // 父目录必须先存在：名字路径在这里同样要翻译成 fileId
+      const parent = await resolve(parentPath);
+      if (!parent.isDir) throw Object.assign(new Error(`139「${parent.name}」不是目录`), { status: 400 });
 
       const hash = createHash("sha256");
-      await new Promise((resolve, reject) => {
+      await new Promise((resolveHash, reject) => {
         createReadStream(filePath)
           .on("data", (chunk) => hash.update(chunk))
-          .on("end", resolve)
+          .on("end", resolveHash)
           .on("error", reject);
       });
       const contentHash = hash.digest("hex").toUpperCase();
@@ -349,7 +408,7 @@ export function yun139Driver(cfg = {}) {
       }
 
       const created = await call("/file/create", {
-        parentFileId,
+        parentFileId: parent.fileId,
         name,
         type: "file",
         size: info.size,
@@ -388,29 +447,34 @@ export function yun139Driver(cfg = {}) {
         contentHash,
         contentHashAlgorithm: "SHA256",
       });
-      return { path: `/${fileId}`, size: info.size };
+      clearCaches();
+      return { path: clean, size: info.size };
     },
 
     async rename(target, newName) {
-      await call("/file/update", { fileId: idOf(target), name: newName });
-      const dir = String(target).replace(/\/[^/]+$/, "") || "/";
-      forget(dir);
-      return `${dir === "/" ? "" : dir}/${idOf(target)}`;
+      const clean = normalize(target);
+      const node = await resolve(clean);
+      await call("/file/update", { fileId: node.fileId, name: newName });
+      clearCaches();
+      const dir = clean.slice(0, clean.lastIndexOf("/")) || "/";
+      return joinPath(dir, newName);
     },
 
     async move(target, destinationDir) {
-      await call("/file/batchMove", {
-        fileIds: [idOf(target)],
-        toParentFileId: idOf(destinationDir) || rootFolderId,
-      });
-      forget(String(target).replace(/\/[^/]+$/, "") || "/");
-      forget(destinationDir);
-      return `${destinationDir === "/" ? "" : destinationDir}/${idOf(target)}`;
+      const clean = normalize(target);
+      const node = await resolve(clean);
+      const destPath = normalize(destinationDir || "/");
+      const dest = await resolve(destPath);
+      if (!dest.isDir) throw Object.assign(new Error(`139「${dest.name}」不是目录`), { status: 400 });
+      await call("/file/batchMove", { fileIds: [node.fileId], toParentFileId: dest.fileId });
+      clearCaches();
+      return joinPath(destPath === "/" ? "" : destPath, node.name);
     },
 
     async remove(target) {
-      await call("/recyclebin/batchTrash", { fileIds: [idOf(target)] });
-      forget(String(target).replace(/\/[^/]+$/, "") || "/");
+      const node = await resolve(target);
+      await call("/recyclebin/batchTrash", { fileIds: [node.fileId] });
+      clearCaches();
       return true;
     },
 
