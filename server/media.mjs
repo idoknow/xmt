@@ -6,7 +6,7 @@ import { all, get, now, run } from "./db.mjs";
 import { config } from "./config.mjs";
 import { driverFor } from "./drives.mjs";
 import { imageSize } from "./imgsize.mjs";
-import { displayName, mimeOf } from "./util.mjs";
+import { displayName, isQQ, mimeOf } from "./util.mjs";
 import { setting } from "./db.mjs";
 
 const IMAGE_EXT = new Set([".jpg", ".jpeg", ".png", ".webp", ".gif", ".avif", ".heic", ".bmp", ".tiff"]);
@@ -135,17 +135,16 @@ export const uploadRoot = () =>
     .replace(/^\/+|\/+$/g, "")
     .replace(/\\/g, "/") || "用户上传";
 
-/** 每个用户在总文件夹下有一个子文件夹：优先用昵称，其次 QQ，最后 u-<id> */
-/** 「我的上传」的根：管理员放 admin/，成员放自己名字的目录 */
+/** 每个用户的上传目录：一律用 QQ 号，改昵称也不会搬家 */
+/** 「我的上传」的根：所有人（含管理员）都是 用户上传/<QQ号> */
 export const personalFolder = (user) => {
   if (!user) return "";
-  // 不引入 auth.mjs，避免循环依赖；角色判断就两行
-  const admin = user.role === "admin" || user.role === "owner";
-  return admin ? "admin" : userFolder(user);
+  return userFolder(user);
 };
 
 export const userFolder = (user) => {
-  const label = String(displayName(user) || "").trim() || (user.qq ? String(user.qq) : `u-${user.id}`);
+  // 优先 QQ 号：昵称会改、还可能重名，QQ 号才是稳定的身份
+  const label = isQQ(user.qq) ? String(user.qq).trim() : String(user.name || "").trim() || `u-${user.id}`;
   const safe = label.replace(/[\\/:*?"<>|]/g, "-").replace(/\s+/g, " ").slice(0, 40) || `u-${user.id}`;
   return `${uploadRoot()}/${safe}`;
 };
@@ -158,7 +157,8 @@ export async function upload({ user, drive, folder, files }) {
     throw Object.assign(new Error("这份存储没有开放上传"), { status: 403 });
   }
   const month = new Date().toISOString().slice(0, 7);
-  const baseDir = isAdmin ? folder || `admin/${month}` : `${userFolder(user)}/${month}`;
+  // 管理员点了某个目录就传那儿，否则和自己的「我的上传」一样，落在 用户上传/<QQ号>/<月>
+  const baseDir = (isAdmin && folder) || `${userFolder(user)}/${month}`;
   await driver.ensureDir(baseDir);
 
   const saved = [];

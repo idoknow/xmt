@@ -162,21 +162,33 @@ export async function filesList(req, res, url) {
     return sendJson(res, 404, { ok: false, error: "这个目录没有开放" });
   }
 
+  const payload = (entries) => ({
+    ok: true,
+    path: currentPath,
+    canManage: mineMode && Boolean(user),
+    entries: entries.map((entry) => ({
+      name: entry.name,
+      path: entry.path,
+      isDir: Boolean(entry.isDir),
+      size: entry.size || 0,
+      modified: entry.modified || null,
+    })),
+  });
+
   try {
-    const entries = await listEntries(drive, user, currentPath);
-    return sendJson(res, 200, {
-      ok: true,
-      path: currentPath,
-      canManage: mineMode && Boolean(user),
-      entries: entries.map((entry) => ({
-        name: entry.name,
-        path: entry.path,
-        isDir: Boolean(entry.isDir),
-        size: entry.size || 0,
-        modified: entry.modified || null,
-      })),
-    });
+    return sendJson(res, 200, payload(await listEntries(drive, user, currentPath)));
   } catch (problem) {
+    // 自己的目录（尤其是第一次进来）云端还没有，就地建出来再列一次，
+    // 别让「我的上传」一打开就报「找不到目录」
+    const ownDir = mine && (currentPath === mine || String(currentPath).startsWith(`${mine}/`));
+    if (problem.status === 404 && ownDir) {
+      try {
+        await driverFor(drive).ensureDir(currentPath);
+        return sendJson(res, 200, payload(await listEntries(drive, user, currentPath)));
+      } catch (retry) {
+        return sendJson(res, retry.status || 500, { ok: false, error: retry.message || "读取目录失败" });
+      }
+    }
     return sendJson(res, problem.status || 500, { ok: false, error: problem.message || "读取目录失败" });
   }
 }

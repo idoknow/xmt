@@ -419,8 +419,16 @@ export function yun139Driver(cfg = {}) {
       });
       const fileId = created?.fileId;
       const uploads = created?.partInfos || created?.uploadUrls || [];
-      if (!fileId || !uploads.length) {
-        throw Object.assign(new Error("139 创建上传任务失败"), { status: 502 });
+      if (!fileId) {
+        const why = created?.message || created?.code || "没有返回 fileId";
+        throw Object.assign(new Error(`139 创建上传任务失败（${why}）`), { status: 502 });
+      }
+
+      // 秒传：同名同哈希（exist）或云端已有这份数据（rapidUpload）时不返回分片地址，
+      // 文件其实已经在网盘里了，不用再传，也不用 complete。
+      if (!uploads.length) {
+        clearCaches();
+        return { path: clean, size: info.size };
       }
 
       // 上传地址是预签名 URL，分片长度必须用我们自己声明的值（响应里的 partSize 是 null）
